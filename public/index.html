@@ -9,16 +9,92 @@
   <link rel="stylesheet" href="/style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="/app.js"></script>
+
+  <style>
+    .partner-section {
+      margin: 34px auto;
+      max-width: 1200px;
+      border-radius: 28px;
+      background: linear-gradient(125deg,#071a32,#123d68);
+      color: #fff;
+      padding: 58px 6%;
+      display: grid;
+      grid-template-columns: .8fr 1.2fr;
+      gap: 42px;
+      align-items: center;
+      overflow: hidden;
+    }
+    .partner-globe {
+      font-size: clamp(100px,18vw,190px);
+      text-align: center;
+    }
+    .partner-copy h2 {
+      font-size: clamp(30px,4vw,46px);
+      margin: 12px 0;
+      color: #fff;
+    }
+    .partner-copy > p {
+      color: #d7e5f5;
+      line-height: 1.7;
+    }
+    .partner-points {
+      display: grid;
+      gap: 14px;
+      margin: 25px 0;
+    }
+    .partner-points > div {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .partner-points span {
+      color: #7ed6ff;
+      font-weight: 800;
+    }
+    .partner-points p {
+      margin: 0;
+      color: #d7e5f5;
+      line-height: 1.55;
+    }
+    .partner-points strong {
+      color: #fff;
+    }
+    .partner-note {
+      font-size: 12px !important;
+      opacity: .8;
+      margin-top: 15px;
+    }
+    @media(max-width:700px) {
+      .partner-section {
+        grid-template-columns: 1fr;
+        padding: 36px 24px;
+        gap: 8px;
+      }
+      .partner-globe {
+        font-size: 100px;
+      }
+      .partner-copy h2 {
+        font-size: 32px;
+      }
+    }
+  </style>
 </head>
+
 <body>
   <header class="topbar">
-    <a class="brand" href="#"><span class="brand-mark">GL</span><span>GLOBAL <b>LINK</b></span></a>
+    <a class="brand" href="#">
+      <span class="brand-mark">GL</span>
+      <span>GLOBAL <b>LINK</b></span>
+    </a>
+
     <nav>
       <a href="#discover">Explore</a>
       <a href="#join">Join</a>
       <a href="#post">Post a need</a>
       <a href="#inviteCompany">Invite</a>
+      <a href="#partners">For companies</a>
     </nav>
+
     <div class="nav-actions">
       <button class="btn btn-outline" id="loginOpen" type="button">Log in</button>
       <button class="btn btn-light" id="joinOpen" type="button">Join free</button>
@@ -32,15 +108,19 @@
         <h1>BUSINESS HAS<br><em>NO BORDERS.</em></h1>
         <p class="hero-lead">Your next business connection is somewhere out there.</p>
         <p class="muted">Share what your business needs. Discover opportunities. Find potential suppliers, buyers and partners across the world.</p>
+
         <div class="hero-buttons">
           <a class="btn btn-primary" href="#discover">Explore opportunities ↗</a>
           <a class="btn btn-ghost" href="#post">Post a requirement</a>
         </div>
+
         <div class="hero-buttons">
           <a class="btn btn-outline" href="#inviteCompany">Invite a company ↗</a>
         </div>
+
         <div class="hero-note">A platform for meaningful business connections.</div>
       </div>
+
       <div class="globe-panel">
         <div class="orbit orbit-one"></div>
         <div class="orbit orbit-two"></div>
@@ -52,9 +132,21 @@
     </section>
 
     <section class="steps">
-      <article><span>01</span><h3>Share a need</h3><p>Describe the product, service or partner you are looking for.</p></article>
-      <article><span>02</span><h3>Explore the network</h3><p>Discover business requests from different markets.</p></article>
-      <article><span>03</span><h3>Start a conversation</h3><p>Review suitable opportunities and contact businesses.</p></article>
+      <article>
+        <span>01</span>
+        <h3>Share a need</h3>
+        <p>Describe the product, service or partner you are looking for.</p>
+      </article>
+      <article>
+        <span>02</span>
+        <h3>Explore the network</h3>
+        <p>Discover business requests from different markets.</p>
+      </article>
+      <article>
+        <span>03</span>
+        <h3>Start a conversation</h3>
+        <p>Review suitable opportunities and contact businesses.</p>
+      </article>
     </section>
 
     <section class="section" id="discover">
@@ -66,6 +158,7 @@
         </div>
         <a class="btn btn-primary" href="#post">Create a post +</a>
       </div>
+
       <div class="filters">
         <select id="industryFilter">
           <option value="">Every industry</option>
@@ -76,6 +169,7 @@
           <option>Wholesale & Trade</option>
           <option>Other</option>
         </select>
+
         <select id="countryFilter">
           <option value="">Every country</option>
           <option>India</option>
@@ -86,9 +180,13 @@
           <option>Canada</option>
           <option>Other</option>
         </select>
+
         <button class="btn btn-outline" id="refreshPosts" type="button">Refresh</button>
       </div>
-      <div id="posts" class="post-grid"><div class="empty">Loading business requirements…</div></div>
+
+      <div id="posts" class="post-grid">
+        <div class="empty">Loading business requirements…</div>
+      </div>
       <p class="small muted">Check business details independently before making agreements.</p>
     </section>
 
@@ -101,13 +199,13 @@
       <button class="btn btn-primary" id="joinOpen2" type="button">Join GLOBAL LINK ↗</button>
     </section>
 
-    <!-- INVITE COMPANY SECTION -->
     <section class="section join-section" id="inviteCompany">
       <div>
         <div class="eyebrow">GROW THE GLOBAL NETWORK</div>
         <h2>Invite a company to GLOBAL LINK.</h2>
         <p class="muted">Invite businesses from India and around the world to register and connect with global opportunities.</p>
       </div>
+
       <div class="invite-actions">
         <button class="btn btn-primary" id="inviteWhatsApp" type="button">Invite on WhatsApp</button>
         <button class="btn btn-outline" id="inviteEmail" type="button">Invite by Email</button>
@@ -115,6 +213,59 @@
         <p class="form-message" id="inviteMessage" aria-live="polite">https://global-link-new.onrender.com</p>
       </div>
     </section>
+
+    <!-- NEW PARTNER SECTION -->
+    <section class="section partner-section" id="partners">
+      <div class="partner-globe">🌐</div>
+
+      <div class="partner-copy">
+        <div class="eyebrow">GLOBAL LINK FOR BUSINESS</div>
+        <h2>Partner with GLOBAL LINK.</h2>
+
+        <p>
+          Bring your company into an international business network.
+          Create a company profile, connect with potential buyers and
+          suppliers, share business requirements and publish job openings.
+        </p>
+
+        <div class="partner-points">
+          <div>
+            <span>01</span>
+            <p>
+              <strong>Create your company profile</strong><br>
+              Introduce your business, industry and services.
+            </p>
+          </div>
+
+          <div>
+            <span>02</span>
+            <p>
+              <strong>Discover business connections</strong><br>
+              Find potential partners, buyers and suppliers.
+            </p>
+          </div>
+
+          <div>
+            <span>03</span>
+            <p>
+              <strong>Share opportunities</strong><br>
+              Post requirements and job openings.
+            </p>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="partnerRegister" type="button">
+          Register your company ↗
+        </button>
+
+        <p class="partner-note">
+          Launch-phase registration is free. Company profiles are reviewed
+          before public listing. GLOBAL LINK does not guarantee contracts
+          or business outcomes.
+        </p>
+      </div>
+    </section>
+    <!-- END PARTNER SECTION -->
 
     <section class="section post-section" id="post">
       <div class="section-head">
@@ -124,12 +275,15 @@
           <p class="muted">Sign in to post a requirement.</p>
         </div>
       </div>
+
       <form id="requirementForm" class="form-card">
         <div class="form-title">Post a business requirement <span class="pill">FREE</span></div>
+
         <div class="form-grid">
           <label>Requirement title *
             <input name="title" required maxlength="120" placeholder="e.g. Looking for a packaging supplier">
           </label>
+
           <label>Country *
             <select name="country" required>
               <option value="">Choose country</option>
@@ -142,6 +296,7 @@
               <option>Other</option>
             </select>
           </label>
+
           <label>Industry *
             <select name="industry" required>
               <option value="">Choose industry</option>
@@ -153,10 +308,12 @@
               <option>Other</option>
             </select>
           </label>
+
           <label class="full">What do you need? *
             <textarea name="description" required rows="4" maxlength="2000" placeholder="Describe the product, quantity, service or business partner you need."></textarea>
           </label>
         </div>
+
         <button class="btn btn-primary" type="submit">Publish requirement</button>
         <p class="form-message" id="postMessage">Log in to post a requirement.</p>
       </form>
@@ -171,7 +328,9 @@
         </div>
         <button class="btn btn-outline" id="refreshCompanies" type="button">Refresh companies</button>
       </div>
-      <div id="companiesList" class="post-grid"><div class="empty">Loading companies…</div></div>
+      <div id="companiesList" class="post-grid">
+        <div class="empty">Loading companies…</div>
+      </div>
     </section>
 
     <section class="section" id="jobsSection">
@@ -183,7 +342,9 @@
         </div>
         <button class="btn btn-outline" id="refreshJobs" type="button">Refresh jobs</button>
       </div>
-      <div id="jobsList" class="post-grid"><div class="empty">Loading jobs…</div></div>
+      <div id="jobsList" class="post-grid">
+        <div class="empty">Loading jobs…</div>
+      </div>
     </section>
 
     <section class="section" id="companyDashboard" hidden>
@@ -194,6 +355,7 @@
           <p class="muted">Review joining requests, manage job openings and applications.</p>
         </div>
       </div>
+
       <form id="jobForm" class="form-card">
         <div class="form-title">Post a job opening</div>
         <div class="form-grid">
@@ -222,10 +384,13 @@
         <button class="btn btn-primary" type="submit">Publish job</button>
         <p class="form-message" id="jobMessage"></p>
       </form>
+
       <div class="section-head"><div><h2>Company joining requests</h2></div></div>
       <div id="membershipInbox" class="post-grid"></div>
+
       <div class="section-head"><div><h2>Job applications</h2></div></div>
       <div id="applicationInbox" class="post-grid"></div>
+
       <div class="section-head"><div><h2>Your job posts</h2></div></div>
       <div id="companyJobs" class="post-grid"></div>
     </section>
@@ -255,7 +420,10 @@
   </main>
 
   <footer>
-    <a class="brand" href="#"><span class="brand-mark">GL</span><span>GLOBAL <b>LINK</b></span></a>
+    <a class="brand" href="#">
+      <span class="brand-mark">GL</span>
+      <span>GLOBAL <b>LINK</b></span>
+    </a>
     <p>Business has no borders.</p>
     <small>GLOBAL LINK is a business networking platform. Membership is free during the launch phase.</small>
   </footer>
@@ -265,10 +433,12 @@
       <button class="modal-close" id="modalClose" type="button" aria-label="Close">×</button>
       <div class="eyebrow">JOIN GLOBAL LINK</div>
       <h2 id="authHeading">Create your free account</h2>
+
       <div class="tabs">
         <button class="active" id="signupTab" type="button">Register</button>
         <button id="signinTab" type="button">Log in</button>
       </div>
+
       <form id="authForm">
         <div id="signupFields">
           <label>Join as *
@@ -277,13 +447,16 @@
               <option value="company">Company</option>
             </select>
           </label>
+
           <label>Your name *
             <input name="full_name" required maxlength="120" placeholder="Your name">
           </label>
+
           <div id="companyFields" hidden>
             <label>Company name *
               <input name="company_name" maxlength="120" placeholder="Registered business name">
             </label>
+
             <label>Industry
               <select name="industry">
                 <option value="">Choose industry</option>
@@ -295,13 +468,16 @@
                 <option>Other</option>
               </select>
             </label>
+
             <label>Company website
               <input name="website" type="url" placeholder="https://example.com">
             </label>
+
             <label>Short company description
               <textarea name="description" rows="2" maxlength="700" placeholder="Tell other businesses about your company"></textarea>
             </label>
           </div>
+
           <label>Country *
             <select name="country" required>
               <option value="">Choose country</option>
@@ -315,17 +491,40 @@
             </select>
           </label>
         </div>
+
         <label>Email *
           <input name="email" type="email" required autocomplete="email" placeholder="name@example.com">
         </label>
+
         <label>Password *
           <input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
         </label>
+
         <button class="btn btn-primary wide" type="submit" id="authSubmit">Create free account</button>
         <p class="form-message" id="authMessage"></p>
       </form>
+
       <p class="small muted">Email confirmation may be required. Never share your password.</p>
     </section>
   </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const partnerButton = document.getElementById("partnerRegister");
+
+      if (partnerButton) {
+        partnerButton.addEventListener("click", function () {
+          if (typeof openModal === "function") {
+            openModal("signup");
+            document.getElementById("accountType").value = "company";
+
+            if (typeof updateAccountTypeFields === "function") {
+              updateAccountTypeFields();
+            }
+          }
+        });
+      }
+    });
+  </script>
 </body>
 </html>
