@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071a32">
+  <title>GLOBAL LINK — Business Has No Borders</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">GL</span><span>GLOBAL <b>LINK</b></span></a>
+    <nav><a href="#discover">Explore</a><a href="#join">Join</a><a href="#post">Post a need</a></nav>
+    <div class="nav-actions"><button class="btn btn-outline" id="loginOpen">Log in</button><button class="btn btn-light" id="joinOpen">Join free</button></div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span></span> INTERNATIONAL BUSINESS NETWORK</div>
+        <h1>BUSINESS HAS<br><em>NO BORDERS.</em></h1>
+        <p class="hero-lead">Your next business connection is somewhere out there.</p>
+        <p class="muted">Share what your business needs. Discover opportunities. Find potential suppliers, buyers and partners across the world.</p>
+        <div class="hero-buttons"><a class="btn btn-primary" href="#discover">Explore opportunities ↗</a><a class="btn btn-ghost" href="#post">Post a requirement</a></div>
+        <div class="hero-note">A platform for meaningful business connections.</div>
+      </div>
+      <div class="globe-panel">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="globe">🌐</div>
+        <div class="float-tag tag-a">↗ Find opportunity</div>
+        <div class="float-tag tag-b">✦ Build connections</div>
+        <div class="float-tag tag-c">🌍 Think global</div>
+      </div>
+    </section>
+
+    <section class="steps">
+      <article><span>01</span><h3>Share a need</h3><p>Describe the product, service or partner you are looking for.</p></article>
+      <article><span>02</span><h3>Explore the network</h3><p>Discover business requests from different markets.</p></article>
+      <article><span>03</span><h3>Start a conversation</h3><p>Review suitable opportunities and contact businesses.</p></article>
+    </section>
+
+    <section class="section" id="discover">
+      <div class="section-head"><div><div class="eyebrow">THE OPPORTUNITY BOARD</div><h2>What businesses are looking for</h2><p class="muted">Explore requirements posted by registered members.</p></div><a class="btn btn-primary" href="#post">Create a post +</a></div>
+      <div class="filters">
+        <select id="industryFilter"><option value="">Every industry</option><option>Manufacturing</option><option>Food & Agriculture</option><option>Logistics</option><option>Technology</option><option>Wholesale & Trade</option><option>Other</option></select>
+        <select id="countryFilter"><option value="">Every country</option><option>India</option><option>United Arab Emirates</option><option>United States</option><option>United Kingdom</option><option>Germany</option><option>Canada</option><option>Other</option></select>
+        <button class="btn btn-outline" id="refreshPosts">Refresh</button>
+      </div>
+      <div id="posts" class="post-grid"><div class="empty">Loading business requirements…</div></div>
+      <p class="small muted">Only real posts submitted by signed-in members appear here. Please verify business details independently before making agreements.</p>
+    </section>
+
+    <section class="section join-section" id="join">
+      <div><div class="eyebrow">JOIN THE NETWORK</div><h2>Build your global business profile.</h2><p class="muted">Create a free account to register your company and share business requirements.</p></div>
+      <button class="btn btn-primary" id="joinOpen2">Register your company ↗</button>
+    </section>
+
+    <section class="section post-section" id="post">
+      <div class="section-head"><div><div class="eyebrow">PUT YOUR BUSINESS NEED OUT THERE</div><h2>Tell the world what you're looking for.</h2><p class="muted">Sign in to post a requirement. Your post will be visible on the opportunity board.</p></div></div>
+      <form id="requirementForm" class="form-card">
+        <div class="form-title">Post a business requirement <span class="pill">FREE</span></div>
+        <div class="form-grid">
+          <label>Requirement title *<input name="title" required maxlength="120" placeholder="e.g. Looking for a packaging supplier"></label>
+          <label>Country *<select name="country" required><option value="">Choose country</option><option>India</option><option>United Arab Emirates</option><option>United States</option><option>United Kingdom</option><option>Germany</option><option>Canada</option><option>Other</option></select></label>
+          <label>Industry *<select name="industry" required><option value="">Choose industry</option><option>Manufacturing</option><option>Food & Agriculture</option><option>Logistics</option><option>Technology</option><option>Wholesale & Trade</option><option>Other</option></select></label>
+          <label class="full">What do you need? *<textarea name="description" required rows="4" maxlength="2000" placeholder="Describe the product, quantity, service or business partner you need."></textarea></label>
+        </div>
+        <button class="btn btn-primary" type="submit">Publish requirement</button>
+        <p class="form-message" id="postMessage">You must create an account and log in before posting.</p>
+      </form>
+    </section>
+  </main>
+
+  <footer><a class="brand" href="#"><span class="brand-mark">GL</span><span>GLOBAL <b>LINK</b></span></a><p>Business has no borders.</p><small>GLOBAL LINK is a business networking platform. Membership is free during the launch phase.</small></footer>
+
+  <div class="modal-backdrop" id="authModal" hidden>
+    <section class="modal">
+      <button class="modal-close" id="modalClose" aria-label="Close">×</button>
+      <div class="eyebrow">JOIN GLOBAL LINK</div><h2 id="authHeading">Create your free company account</h2>
+      <div class="tabs"><button class="active" id="signupTab">Register</button><button id="signinTab">Log in</button></div>
+      <form id="authForm">
+        <div id="signupFields">
+          <label>Company name *<input name="company_name" required maxlength="120" placeholder="Your registered business name"></label>
+          <label>Country *<select name="country" required><option value="">Choose country</option><option>India</option><option>United Arab Emirates</option><option>United States</option><option>United Kingdom</option><option>Germany</option><option>Canada</option><option>Other</option></select></label>
+          <label>Industry<select name="industry"><option value="">Choose industry</option><option>Manufacturing</option><option>Food & Agriculture</option><option>Logistics</option><option>Technology</option><option>Wholesale & Trade</option><option>Other</option></select></label>
+          <label>Company website<input name="website" type="url" placeholder="https://example.com"></label>
+          <label>Short company description<textarea name="description" rows="2" maxlength="700" placeholder="Tell other businesses about your company"></textarea></label>
+        </div>
+        <label>Business email *<input name="email" type="email" required autocomplete="email" placeholder="name@company.com"></label>
+        <label>Password *<input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label>
+        <button class="btn btn-primary wide" type="submit" id="authSubmit">Create free account</button>
+        <p class="form-message" id="authMessage"></p>
+      </form>
+      <p class="small muted">Use a business email you control. Email confirmation may be required. Never share your password.</p>
+    </section>
+  </div>
+</body>
+</html>
