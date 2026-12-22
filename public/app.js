@@ -24,25 +24,55 @@ function escapeHtml(value = "") {
   }[c]));
 }
 
-/* COMPANY INVITATION FEATURES */
+/* =========================
+   COMPANY INVITE + REFERRAL
+========================= */
+
+function getReferralLink() {
+  const code = currentProfile?.referral_code;
+
+  if (!code) {
+    return "https://global-link-new.onrender.com";
+  }
+
+  return "https://global-link-new.onrender.com/?ref=" +
+    encodeURIComponent(code);
+}
 
 function getInviteMessage() {
-  const link = "https://global-link-new.onrender.com";
-  return "Hello! We invite your company to join GLOBAL LINK, an international business networking platform. Register your company and connect with businesses worldwide: " + link;
+  return "Hello! We invite your company to join GLOBAL LINK, an international business networking platform. Register your company and connect with businesses worldwide: " +
+    getReferralLink();
+}
+
+function showReferralLink() {
+  const el = $("inviteMessage");
+  if (!el) return;
+
+  if (currentUser && currentProfile?.referral_code) {
+    el.textContent =
+      "Your personal invitation link: " + getReferralLink();
+  } else if (currentUser) {
+    el.textContent =
+      "Your referral link is being prepared.";
+  } else {
+    el.textContent =
+      "Log in to get your personal invitation link.";
+  }
 }
 
 function inviteCompany(channel) {
   const message = getInviteMessage();
 
   if (channel === "whatsapp") {
-    const url = "https://wa.me/?text=" + encodeURIComponent(message);
-    window.open(url, "_blank");
+    window.open(
+      "https://wa.me/?text=" + encodeURIComponent(message),
+      "_blank"
+    );
   }
 
   if (channel === "email") {
-    const subject = "Invitation to join GLOBAL LINK";
     const url = "mailto:?subject=" +
-      encodeURIComponent(subject) +
+      encodeURIComponent("Invitation to join GLOBAL LINK") +
       "&body=" + encodeURIComponent(message);
 
     window.location.href = url;
@@ -50,25 +80,27 @@ function inviteCompany(channel) {
 }
 
 async function copyInviteLink() {
-  const link = "https://global-link-new.onrender.com";
+  const link = getReferralLink();
 
   try {
     await navigator.clipboard.writeText(link);
     showMessage(
       "inviteMessage",
-      "Website link copied successfully: " + link,
+      "Referral link copied: " + link,
       "success"
     );
   } catch (error) {
     showMessage(
       "inviteMessage",
-      "Please copy this link: " + link,
+      "Copy this link: " + link,
       "error"
     );
   }
 }
 
-/* AUTHENTICATION */
+/* =========================
+   AUTHENTICATION
+========================= */
 
 function openModal(nextMode = "signup") {
   setMode(nextMode);
@@ -81,6 +113,7 @@ function closeModal() {
 
 function setMode(nextMode) {
   mode = nextMode;
+
   $("signupFields").hidden = mode === "signin";
   $("signupTab").classList.toggle("active", mode === "signup");
   $("signinTab").classList.toggle("active", mode === "signin");
@@ -102,7 +135,9 @@ function setMode(nextMode) {
 
 function updateAccountTypeFields() {
   const company = $("accountType").value === "company";
+
   $("companyFields").hidden = !company;
+
   $("authForm").elements.company_name.required =
     company && mode === "signup";
 }
@@ -112,8 +147,10 @@ function updateAuthButtons() {
   $("joinOpen").textContent = currentUser ? "My account" : "Join free";
 
   $("adminSection").hidden = !currentProfile?.is_admin;
+
   $("companyDashboard").hidden =
     currentProfile?.account_type !== "company";
+
   $("memberDashboard").hidden =
     !currentUser || currentProfile?.account_type !== "member";
 
@@ -124,23 +161,38 @@ function updateAuthButtons() {
       : "Log in to post a requirement."
   );
 
+  showReferralLink();
+
   if (currentProfile?.is_admin) loadAdminCompanies();
+
   if (currentUser) refreshDashboards();
 }
 
 async function logout() {
   const { error } = await supabaseClient.auth.signOut();
-  if (error) return alert(error.message);
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
 
   currentUser = null;
   currentProfile = null;
   updateAuthButtons();
+
+  await Promise.all([
+    loadPosts(),
+    loadCompanies(),
+    loadJobs()
+  ]);
 }
 
 async function loadProfile(user) {
   const { data, error } = await supabaseClient
     .from("profiles")
-    .select("id,full_name,account_type")
+    .select(
+      "id,full_name,account_type,referral_code,referred_by_code"
+    )
     .eq("id", user.id)
     .maybeSingle();
 
@@ -157,14 +209,21 @@ async function loadProfile(user) {
     : null;
 }
 
+/* =========================
+   BUSINESS REQUIREMENTS
+========================= */
+
 async function loadPosts() {
   if (!supabaseClient) return;
 
   const posts = $("posts");
+  if (!posts) return;
 
   let query = supabaseClient
     .from("requirements")
-    .select("id,company_name,country,industry,title,description,created_at")
+    .select(
+      "id,company_name,country,industry,title,description,created_at"
+    )
     .order("created_at", { ascending: false })
     .limit(60);
 
@@ -190,136 +249,16 @@ async function loadPosts() {
 
   posts.innerHTML = data.map(p => `
     <article class="post-card">
-      <div class="meta">${escapeHtml(p.country)} · ${escapeHtml(p.industry)}</div>
+      <div class="meta">
+        ${escapeHtml(p.country)} · ${escapeHtml(p.industry)}
+      </div>
       <h3>${escapeHtml(p.title)}</h3>
       <p>${escapeHtml(p.description)}</p>
-      <p class="small"><b>${escapeHtml(p.company_name || "GLOBAL LINK member")}</b></p>
+      <p class="small">
+        <b>${escapeHtml(p.company_name || "GLOBAL LINK member")}</b>
+      </p>
     </article>
   `).join("");
-}
-
-async function handleAuth(event) {
-  event.preventDefault();
-
-  const form = $("authForm");
-  const values = Object.fromEntries(new FormData(form).entries());
-  const button = $("authSubmit");
-
-  button.disabled = true;
-  showMessage("authMessage", "Please wait...");
-
-  try {
-    if (mode === "signup") {
-      const { data, error } = await supabaseClient.auth.signUp({
-        email: values.email.trim(),
-        password: values.password,
-        options: {
-          emailRedirectTo: window.location.origin,
-          data: {
-            full_name: values.full_name.trim(),
-            account_type: values.account_type || "member",
-            country: values.country,
-            company_name: values.company_name || "",
-            industry: values.industry || "",
-            website: values.website || "",
-            description: values.description || ""
-          }
-        }
-      });
-
-      if (error) throw error;
-      if (!data.user) throw new Error("Account could not be created.");
-
-      if (!data.session) {
-        showMessage(
-          "authMessage",
-          "Registration started. Confirm your email, then log in. Your profile will be created automatically after login.",
-          "success"
-        );
-      } else {
-        await ensureProfileAfterLogin(data.user);
-        await afterLogin(data.user);
-        showMessage("authMessage", "Your account is ready.", "success");
-        setTimeout(closeModal, 1000);
-      }
-    } else {
-      const { data, error } =
-        await supabaseClient.auth.signInWithPassword({
-          email: values.email.trim(),
-          password: values.password
-        });
-
-      if (error) throw error;
-
-      await ensureProfileAfterLogin(data.user);
-      await afterLogin(data.user);
-
-      showMessage("authMessage", "You are logged in.", "success");
-      setTimeout(closeModal, 700);
-    }
-  } catch (e) {
-    console.error(e);
-    showMessage("authMessage", e.message || "Something went wrong.", "error");
-  } finally {
-    button.disabled = false;
-  }
-}
-
-async function ensureProfileAfterLogin(user) {
-  const { data, error } = await supabaseClient
-    .from("profiles")
-    .select("id")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (error) throw error;
-  if (data) return;
-
-  const m = user.user_metadata || {};
-
-  if (!m.full_name || !m.country || !m.account_type) {
-    throw new Error("Registration details were not found. Please register again.");
-  }
-
-  const { error: pe } = await supabaseClient
-    .from("profiles")
-    .upsert({
-      id: user.id,
-      full_name: m.full_name,
-      account_type: m.account_type,
-      country: m.country,
-      email: user.email
-    });
-
-  if (pe) throw pe;
-
-  if (m.account_type === "company") {
-    const { error: ce } = await supabaseClient
-      .from("companies")
-      .upsert({
-        user_id: user.id,
-        company_name: m.company_name,
-        country: m.country,
-        industry: m.industry || null,
-        website: m.website || null,
-        description: m.description || null,
-        approval_status: "pending"
-      }, { onConflict: "user_id" });
-
-    if (ce) throw ce;
-  }
-}
-
-async function afterLogin(user) {
-  currentUser = user;
-  await loadProfile(user);
-  updateAuthButtons();
-
-  await Promise.all([
-    loadPosts(),
-    loadCompanies(),
-    loadJobs()
-  ]);
 }
 
 async function handlePost(event) {
@@ -369,50 +308,253 @@ async function handlePost(event) {
   }
 
   event.currentTarget.reset();
-  showMessage("postMessage", "Your requirement has been published.", "success");
+
+  showMessage(
+    "postMessage",
+    "Your requirement has been published.",
+    "success"
+  );
+
   await loadPosts();
 }
+
+/* =========================
+   SIGN UP + LOGIN
+========================= */
+
+async function handleAuth(event) {
+  event.preventDefault();
+
+  const form = $("authForm");
+  const values = Object.fromEntries(
+    new FormData(form).entries()
+  );
+
+  const button = $("authSubmit");
+  button.disabled = true;
+
+  showMessage("authMessage", "Please wait...");
+
+  try {
+    if (mode === "signup") {
+      const referralCode =
+        new URLSearchParams(window.location.search).get("ref");
+
+      const { data, error } =
+        await supabaseClient.auth.signUp({
+          email: values.email.trim(),
+          password: values.password,
+
+          options: {
+            emailRedirectTo: window.location.origin,
+
+            data: {
+              full_name: values.full_name.trim(),
+              account_type: values.account_type || "member",
+              country: values.country,
+              company_name: values.company_name || "",
+              industry: values.industry || "",
+              website: values.website || "",
+              description: values.description || "",
+              referred_by_code: referralCode || null
+            }
+          }
+        });
+
+      if (error) throw error;
+
+      if (!data.user) {
+        throw new Error("Account could not be created.");
+      }
+
+      if (!data.session) {
+        showMessage(
+          "authMessage",
+          "Registration started. Confirm your email, then log in.",
+          "success"
+        );
+      } else {
+        await ensureProfileAfterLogin(data.user);
+        await afterLogin(data.user);
+
+        showMessage(
+          "authMessage",
+          "Your account is ready.",
+          "success"
+        );
+
+        setTimeout(closeModal, 1000);
+      }
+
+    } else {
+      const { data, error } =
+        await supabaseClient.auth.signInWithPassword({
+          email: values.email.trim(),
+          password: values.password
+        });
+
+      if (error) throw error;
+
+      await ensureProfileAfterLogin(data.user);
+      await afterLogin(data.user);
+
+      showMessage(
+        "authMessage",
+        "You are logged in.",
+        "success"
+      );
+
+      setTimeout(closeModal, 700);
+    }
+
+  } catch (e) {
+    console.error(e);
+
+    showMessage(
+      "authMessage",
+      e.message || "Something went wrong.",
+      "error"
+    );
+
+  } finally {
+    button.disabled = false;
+  }
+}
+
+/* =========================
+   CREATE USER PROFILE
+========================= */
+
+async function ensureProfileAfterLogin(user) {
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("id")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (data) return;
+
+  const m = user.user_metadata || {};
+
+  if (!m.full_name || !m.country || !m.account_type) {
+    throw new Error(
+      "Registration details were not found. Please register again."
+    );
+  }
+
+  const { error: pe } = await supabaseClient
+    .from("profiles")
+    .upsert({
+      id: user.id,
+      full_name: m.full_name,
+      account_type: m.account_type,
+      country: m.country,
+      email: user.email,
+      referred_by_code: m.referred_by_code || null
+    });
+
+  if (pe) throw pe;
+
+  if (m.account_type === "company") {
+    const { error: ce } = await supabaseClient
+      .from("companies")
+      .upsert({
+        user_id: user.id,
+        company_name: m.company_name,
+        country: m.country,
+        industry: m.industry || null,
+        website: m.website || null,
+        description: m.description || null,
+        approval_status: "pending"
+      }, { onConflict: "user_id" });
+
+    if (ce) throw ce;
+  }
+}
+
+async function afterLogin(user) {
+  currentUser = user;
+
+  await loadProfile(user);
+
+  updateAuthButtons();
+
+  await Promise.all([
+    loadPosts(),
+    loadCompanies(),
+    loadJobs()
+  ]);
+}
+
+/* =========================
+   COMPANY DIRECTORY
+========================= */
 
 async function loadCompanies() {
   if (!supabaseClient) return;
 
   const box = $("companiesList");
+  if (!box) return;
 
   const { data, error } = await supabaseClient
     .from("companies")
-    .select("user_id,company_name,country,industry,description,website,approval_status")
+    .select(
+      "user_id,company_name,country,industry,description,website,approval_status"
+    )
     .eq("approval_status", "approved")
     .order("company_name");
 
   if (error) {
-    box.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+    box.innerHTML =
+      `<div class="empty">${escapeHtml(error.message)}</div>`;
     return;
   }
 
   if (!data?.length) {
     box.innerHTML =
-      '<div class="empty">No approved companies listed yet. Approved companies will appear here.</div>';
+      '<div class="empty">No approved companies listed yet.</div>';
     return;
   }
 
   box.innerHTML = data.map(c => `
     <article class="post-card">
-      <div class="meta">${escapeHtml(c.country)} · ${escapeHtml(c.industry || "Business")}</div>
+      <div class="meta">
+        ${escapeHtml(c.country)} · ${escapeHtml(c.industry || "Business")}
+      </div>
+
       <h3>${escapeHtml(c.company_name)}</h3>
-      <p>${escapeHtml(c.description || "Connect with this company on GLOBAL LINK.")}</p>
-      ${c.website ? `<p class="small">${escapeHtml(c.website)}</p>` : ""}
-      ${currentUser && currentProfile?.account_type === "member" && c.user_id !== currentUser.id
-        ? `<button class="btn btn-primary" data-join="${escapeHtml(c.user_id)}" type="button">Join this company</button>`
+
+      <p>
+        ${escapeHtml(c.description || "Connect with this company on GLOBAL LINK.")}
+      </p>
+
+      ${c.website
+        ? `<p class="small">${escapeHtml(c.website)}</p>`
         : ""}
+
+      ${
+        currentUser &&
+        currentProfile?.account_type === "member" &&
+        c.user_id !== currentUser.id
+          ? `<button class="btn btn-primary"
+               data-join="${escapeHtml(c.user_id)}"
+               type="button">Join this company</button>`
+          : ""
+      }
     </article>
   `).join("");
 
-  box.querySelectorAll("[data-join]").forEach(b =>
+  box.querySelectorAll("[data-join]").forEach(b => {
     b.addEventListener("click", () =>
       requestMembership(b.dataset.join, b)
-    )
-  );
+    );
+  });
 }
+
+/* =========================
+   COMPANY JOINING REQUEST
+========================= */
 
 async function requestMembership(companyId, button) {
   if (!currentUser) {
@@ -434,55 +576,95 @@ async function requestMembership(companyId, button) {
       member_user_id: currentUser.id,
       member_name: currentProfile.full_name,
       status: "pending"
-    }, { onConflict: "company_user_id,member_user_id" });
+    }, {
+      onConflict: "company_user_id,member_user_id"
+    });
 
-  if (error) alert(error.message);
-  else {
+  if (error) {
+    alert(error.message);
+    button.disabled = false;
+  } else {
     button.textContent = "Request sent";
-    showMessage("myMembershipsMessage", "Joining request sent.", "success");
+
+    showMessage(
+      "myMembershipsMessage",
+      "Joining request sent.",
+      "success"
+    );
+
     await loadMyActivity();
   }
 }
+
+/* =========================
+   JOB DIRECTORY
+========================= */
 
 async function loadJobs() {
   if (!supabaseClient) return;
 
   const box = $("jobsList");
+  if (!box) return;
 
   const { data, error } = await supabaseClient
     .from("jobs")
-    .select("id,company_user_id,company_name,title,country,location,work_type,description,created_at")
+    .select(
+      "id,company_user_id,company_name,title,country,location,work_type,description,created_at"
+    )
     .eq("status", "open")
     .order("created_at", { ascending: false });
 
   if (error) {
-    box.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+    box.innerHTML =
+      `<div class="empty">${escapeHtml(error.message)}</div>`;
     return;
   }
 
   if (!data?.length) {
-    box.innerHTML = '<div class="empty">No job openings yet.</div>';
+    box.innerHTML =
+      '<div class="empty">No job openings yet.</div>';
     return;
   }
 
   box.innerHTML = data.map(j => `
     <article class="post-card">
-      <div class="meta">${escapeHtml(j.country)} · ${escapeHtml(j.work_type || "Job")}${j.location ? " · " + escapeHtml(j.location) : ""}</div>
+      <div class="meta">
+        ${escapeHtml(j.country)} ·
+        ${escapeHtml(j.work_type || "Job")}
+        ${j.location ? " · " + escapeHtml(j.location) : ""}
+      </div>
+
       <h3>${escapeHtml(j.title)}</h3>
+
       <p>${escapeHtml(j.description)}</p>
-      <p class="small"><b>${escapeHtml(j.company_name)}</b></p>
-      ${currentUser && currentProfile?.account_type === "member"
-        ? `<button class="btn btn-primary" type="button" data-apply="${escapeHtml(j.id)}" data-owner="${escapeHtml(j.company_user_id)}">Apply for job</button>`
-        : ""}
+
+      <p class="small">
+        <b>${escapeHtml(j.company_name)}</b>
+      </p>
+
+      ${
+        currentUser && currentProfile?.account_type === "member"
+          ? `<button class="btn btn-primary"
+               type="button"
+               data-apply="${escapeHtml(j.id)}"
+               data-owner="${escapeHtml(j.company_user_id)}">
+               Apply for job
+             </button>`
+          : ""
+      }
     </article>
   `).join("");
 
-  box.querySelectorAll("[data-apply]").forEach(b =>
+  box.querySelectorAll("[data-apply]").forEach(b => {
     b.addEventListener("click", () =>
       applyForJob(b.dataset.apply, b.dataset.owner, b)
-    )
-  );
+    );
+  });
 }
+
+/* =========================
+   APPLY FOR JOB
+========================= */
 
 async function applyForJob(jobId, ownerId, button) {
   if (!currentUser) {
@@ -500,7 +682,9 @@ async function applyForJob(jobId, ownerId, button) {
       member_user_id: currentUser.id,
       member_name: currentProfile.full_name,
       status: "pending"
-    }, { onConflict: "job_id,member_user_id" });
+    }, {
+      onConflict: "job_id,member_user_id"
+    });
 
   if (error) {
     alert(error.message);
@@ -511,11 +695,19 @@ async function applyForJob(jobId, ownerId, button) {
   }
 }
 
+/* =========================
+   COMPANY POST JOB
+========================= */
+
 async function handleJobPost(event) {
   event.preventDefault();
 
   if (!currentUser || currentProfile?.account_type !== "company") {
-    showMessage("jobMessage", "Sign in with a company account to post jobs.", "error");
+    showMessage(
+      "jobMessage",
+      "Sign in with a company account to post jobs.",
+      "error"
+    );
     return;
   }
 
@@ -526,7 +718,11 @@ async function handleJobPost(event) {
     .maybeSingle();
 
   if (!company || company.approval_status !== "approved") {
-    showMessage("jobMessage", "Your company must be approved before posting jobs.", "error");
+    showMessage(
+      "jobMessage",
+      "Your company must be approved before posting jobs.",
+      "error"
+    );
     return;
   }
 
@@ -553,16 +749,30 @@ async function handleJobPost(event) {
   }
 
   event.currentTarget.reset();
-  showMessage("jobMessage", "Job published successfully.", "success");
+
+  showMessage(
+    "jobMessage",
+    "Job published successfully.",
+    "success"
+  );
+
   await loadJobs();
   await loadCompanyDashboard();
 }
 
+/* =========================
+   MEMBER DASHBOARD
+========================= */
+
 async function loadMyActivity() {
-  if (!currentUser || currentProfile?.account_type !== "member") return;
+  if (!currentUser || currentProfile?.account_type !== "member") {
+    return;
+  }
 
   const m = $("myMemberships");
   const a = $("myApplications");
+
+  if (!m || !a) return;
 
   const { data: ms, error: me } = await supabaseClient
     .from("company_memberships")
@@ -599,8 +809,14 @@ async function loadMyActivity() {
         `).join(""));
 }
 
+/* =========================
+   COMPANY DASHBOARD
+========================= */
+
 async function loadCompanyDashboard() {
-  if (!currentUser || currentProfile?.account_type !== "company") return;
+  if (!currentUser || currentProfile?.account_type !== "company") {
+    return;
+  }
 
   const { data: co } = await supabaseClient
     .from("companies")
@@ -629,18 +845,32 @@ async function loadCompanyDashboard() {
             <h3>Joining request</h3>
             <p>Member: ${escapeHtml(x.member_name || "GLOBAL LINK member")}</p>
             <p>Status: <b>${escapeHtml(x.status)}</b></p>
-            ${x.status === "pending"
-              ? `<button class="btn btn-primary" data-member-approve="${x.id}" data-status="approved">Accept</button>
-                 <button class="btn btn-outline" data-member-approve="${x.id}" data-status="rejected">Reject</button>`
-              : ""}
+
+            ${
+              x.status === "pending"
+                ? `<button class="btn btn-primary"
+                     data-member-approve="${x.id}"
+                     data-status="approved">Accept</button>
+
+                   <button class="btn btn-outline"
+                     data-member-approve="${x.id}"
+                     data-status="rejected">Reject</button>`
+                : ""
+            }
           </article>
         `).join(""));
 
-  $("membershipInbox").querySelectorAll("[data-member-approve]").forEach(b =>
-    b.addEventListener("click", () =>
-      updateRequest("company_memberships", b.dataset.memberApprove, b.dataset.status)
-    )
-  );
+  $("membershipInbox")
+    .querySelectorAll("[data-member-approve]")
+    .forEach(b => {
+      b.addEventListener("click", () =>
+        updateRequest(
+          "company_memberships",
+          b.dataset.memberApprove,
+          b.dataset.status
+        )
+      );
+    });
 
   const { data: apps, error: ae } = await supabaseClient
     .from("job_applications")
@@ -657,18 +887,32 @@ async function loadCompanyDashboard() {
             <h3>Job application</h3>
             <p>Member: ${escapeHtml(x.member_name || "GLOBAL LINK member")}</p>
             <p>Status: <b>${escapeHtml(x.status)}</b></p>
-            ${x.status === "pending"
-              ? `<button class="btn btn-primary" data-app-approve="${x.id}" data-status="accepted">Accept</button>
-                 <button class="btn btn-outline" data-app-approve="${x.id}" data-status="rejected">Reject</button>`
-              : ""}
+
+            ${
+              x.status === "pending"
+                ? `<button class="btn btn-primary"
+                     data-app-approve="${x.id}"
+                     data-status="accepted">Accept</button>
+
+                   <button class="btn btn-outline"
+                     data-app-approve="${x.id}"
+                     data-status="rejected">Reject</button>`
+                : ""
+            }
           </article>
         `).join(""));
 
-  $("applicationInbox").querySelectorAll("[data-app-approve]").forEach(b =>
-    b.addEventListener("click", () =>
-      updateRequest("job_applications", b.dataset.appApprove, b.dataset.status)
-    )
-  );
+  $("applicationInbox")
+    .querySelectorAll("[data-app-approve]")
+    .forEach(b => {
+      b.addEventListener("click", () =>
+        updateRequest(
+          "job_applications",
+          b.dataset.appApprove,
+          b.dataset.status
+        )
+      );
+    });
 
   const { data: jobs } = await supabaseClient
     .from("jobs")
@@ -686,14 +930,21 @@ async function loadCompanyDashboard() {
       `).join("");
 }
 
+/* =========================
+   UPDATE MEMBER / JOB STATUS
+========================= */
+
 async function updateRequest(table, id, status) {
   const { error } = await supabaseClient
     .from(table)
     .update({ status })
     .eq("id", id);
 
-  if (error) alert(error.message);
-  else await refreshDashboards();
+  if (error) {
+    alert(error.message);
+  } else {
+    await refreshDashboards();
+  }
 }
 
 async function refreshDashboards() {
@@ -703,39 +954,64 @@ async function refreshDashboards() {
   ]);
 }
 
+/* =========================
+   ADMIN COMPANY APPROVAL
+========================= */
+
 async function loadAdminCompanies() {
   if (!currentProfile?.is_admin) return;
 
   const target = $("adminCompanies");
+  if (!target) return;
 
   const { data, error } = await supabaseClient
     .from("companies")
-    .select("user_id,company_name,country,industry,website,description,approval_status,created_at")
+    .select(
+      "user_id,company_name,country,industry,website,description,approval_status,created_at"
+    )
     .order("created_at", { ascending: false });
 
   if (error) {
-    target.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+    target.innerHTML =
+      `<div class="empty">${escapeHtml(error.message)}</div>`;
     return;
   }
 
   if (!data?.length) {
-    target.innerHTML = '<div class="empty">No company registrations yet.</div>';
+    target.innerHTML =
+      '<div class="empty">No company registrations yet.</div>';
     return;
   }
 
   target.innerHTML = data.map(c => `
     <article class="post-card">
-      <div class="meta">${escapeHtml(c.country)} · ${escapeHtml(c.industry || "Industry not set")}</div>
+      <div class="meta">
+        ${escapeHtml(c.country)} ·
+        ${escapeHtml(c.industry || "Industry not set")}
+      </div>
+
       <h3>${escapeHtml(c.company_name)}</h3>
+
       <p>${escapeHtml(c.description || "")}</p>
-      <p class="small">${escapeHtml(c.website || "")} · Status: <b>${escapeHtml(c.approval_status)}</b></p>
-      ${c.approval_status === "approved"
-        ? ""
-        : `<button class="btn btn-primary" type="button" data-approve="${escapeHtml(c.user_id)}">Approve company</button>`}
+
+      <p class="small">
+        ${escapeHtml(c.website || "")} ·
+        Status: <b>${escapeHtml(c.approval_status)}</b>
+      </p>
+
+      ${
+        c.approval_status === "approved"
+          ? ""
+          : `<button class="btn btn-primary"
+               type="button"
+               data-approve="${escapeHtml(c.user_id)}">
+               Approve company
+             </button>`
+      }
     </article>
   `).join("");
 
-  target.querySelectorAll("[data-approve]").forEach(btn =>
+  target.querySelectorAll("[data-approve]").forEach(btn => {
     btn.addEventListener("click", async () => {
       btn.disabled = true;
 
@@ -745,27 +1021,49 @@ async function loadAdminCompanies() {
         .eq("user_id", btn.dataset.approve);
 
       if (updateError) {
-        showMessage("adminMessage", updateError.message, "error");
+        showMessage(
+          "adminMessage",
+          updateError.message,
+          "error"
+        );
+
         btn.disabled = false;
         return;
       }
 
-      showMessage("adminMessage", "Company approved.", "success");
+      showMessage(
+        "adminMessage",
+        "Company approved.",
+        "success"
+      );
+
       await loadAdminCompanies();
-    })
-  );
+    });
+  });
 }
 
-/* START WEBSITE */
+/* =========================
+   START WEBSITE
+========================= */
 
 async function init() {
   try {
-    const response = await fetch("/api/config", { cache: "no-store" });
-    if (!response.ok) throw new Error("Server configuration unavailable.");
+    const response = await fetch(
+      "/api/config",
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) {
+      throw new Error("Server configuration unavailable.");
+    }
 
     const config = await response.json();
 
-    if (!config.supabaseUrl || !config.supabaseKey || !window.supabase) {
+    if (
+      !config.supabaseUrl ||
+      !config.supabaseKey ||
+      !window.supabase
+    ) {
       throw new Error("Supabase configuration missing.");
     }
 
@@ -774,7 +1072,9 @@ async function init() {
       config.supabaseKey
     );
 
-    const { data, error } = await supabaseClient.auth.getSession();
+    const { data, error } =
+      await supabaseClient.auth.getSession();
+
     if (error) throw error;
 
     if (data.session?.user) {
@@ -782,6 +1082,7 @@ async function init() {
     } else {
       currentUser = null;
       currentProfile = null;
+
       updateAuthButtons();
 
       await Promise.all([
@@ -791,25 +1092,40 @@ async function init() {
       ]);
     }
 
-    supabaseClient.auth.onAuthStateChange((_event, session) => {
-      if (!session) {
-        currentUser = null;
-        currentProfile = null;
-        updateAuthButtons();
+    supabaseClient.auth.onAuthStateChange(
+      (_event, session) => {
+        if (!session) {
+          currentUser = null;
+          currentProfile = null;
+          updateAuthButtons();
+
+          loadPosts();
+          loadCompanies();
+          loadJobs();
+        }
       }
-    });
+    );
 
   } catch (e) {
     console.error(e);
-    $("posts").innerHTML =
-      '<div class="empty">Platform connection is not ready. Check server settings.</div>';
+
+    const posts = $("posts");
+
+    if (posts) {
+      posts.innerHTML =
+        '<div class="empty">Platform connection is not ready. Check server settings.</div>';
+    }
+
     showMessage("postMessage", e.message, "error");
   }
 }
 
+/* =========================
+   BUTTON EVENTS
+========================= */
+
 document.addEventListener("DOMContentLoaded", () => {
 
-  /* INVITE BUTTONS */
   $("inviteWhatsApp").addEventListener("click", () =>
     inviteCompany("whatsapp")
   );
@@ -818,9 +1134,11 @@ document.addEventListener("DOMContentLoaded", () => {
     inviteCompany("email")
   );
 
-  $("copyInviteLink").addEventListener("click", copyInviteLink);
+  $("copyInviteLink").addEventListener(
+    "click",
+    copyInviteLink
+  );
 
-  /* OLD BUTTONS */
   $("loginOpen").addEventListener("click", () =>
     currentUser ? logout() : openModal("signin")
   );
@@ -835,23 +1153,49 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("modalClose").addEventListener("click", closeModal);
 
-  $("signupTab").addEventListener("click", () => setMode("signup"));
-  $("signinTab").addEventListener("click", () => setMode("signin"));
+  $("signupTab").addEventListener("click", () =>
+    setMode("signup")
+  );
 
-  $("accountType").addEventListener("change", updateAccountTypeFields);
+  $("signinTab").addEventListener("click", () =>
+    setMode("signin")
+  );
+
+  $("accountType").addEventListener(
+    "change",
+    updateAccountTypeFields
+  );
+
   $("authForm").addEventListener("submit", handleAuth);
-  $("requirementForm").addEventListener("submit", handlePost);
-  $("jobForm").addEventListener("submit", handleJobPost);
+
+  $("requirementForm").addEventListener(
+    "submit",
+    handlePost
+  );
+
+  $("jobForm").addEventListener(
+    "submit",
+    handleJobPost
+  );
 
   $("refreshPosts").addEventListener("click", loadPosts);
   $("refreshCompanies").addEventListener("click", loadCompanies);
   $("refreshJobs").addEventListener("click", loadJobs);
 
-  $("industryFilter").addEventListener("change", loadPosts);
-  $("countryFilter").addEventListener("change", loadPosts);
+  $("industryFilter").addEventListener(
+    "change",
+    loadPosts
+  );
+
+  $("countryFilter").addEventListener(
+    "change",
+    loadPosts
+  );
 
   $("authModal").addEventListener("click", e => {
-    if (e.target.id === "authModal") closeModal();
+    if (e.target.id === "authModal") {
+      closeModal();
+    }
   });
 
   init();
