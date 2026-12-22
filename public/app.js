@@ -1198,5 +1198,21 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  /* =========================
+     NEW: PARTNER REGISTRATION
+  ========================= */
+
+  const partnerButton = $("partnerRegister");
+
+  if (partnerButton) {
+    partnerButton.addEventListener("click", () => {
+      openModal("signup");
+
+      $("accountType").value = "company";
+
+      updateAccountTypeFields();
+    });
+  }
+
   init();
 });
